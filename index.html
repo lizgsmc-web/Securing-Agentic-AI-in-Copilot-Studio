@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Securing Agentic AI in Copilot Studio — OWASP Top 10 Walkthrough</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0f1419;
+    --paper: #fafaf7;
+    --azure: #0078d4;
+    --azure-deep: #004e8c;
+    --azure-glow: #50e6ff;
+    --mint: #00b294;
+    --coral: #d13438;
+    --sand: #f0ede6;
+    --slate: #5c6970;
+    --ghost: #e8e5dd;
+    --card-bg: #ffffff;
+    --risk-gradient: linear-gradient(135deg, #0078d4 0%, #50e6ff 50%, #00b294 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    min-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 6rem 2rem 4rem;
+    overflow: hidden;
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -40%;
+    right: -20%;
+    width: 80vw;
+    height: 80vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,120,212,0.15) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero::after {
+    content: '';
+    position: absolute;
+    bottom: -30%;
+    left: -10%;
+    width: 60vw;
+    height: 60vw;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(80,230,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 100px;
+    padding: 0.4rem 1.2rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--azure-glow);
+    margin-bottom: 2.5rem;
+    backdrop-filter: blur(8px);
+  }
+
+  .hero-badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: var(--azure-glow);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(2.8rem, 6vw, 5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 1.5rem;
+    max-width: 900px;
+  }
+
+  .hero h1 .accent {
+    background: var(--risk-gradient);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-sub {
+    font-size: 1.15rem;
+    line-height: 1.8;
+    color: rgba(255,255,255,0.65);
+    max-width: 640px;
+    margin-bottom: 3rem;
+  }
+
+  .hero-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2rem;
+    align-items: center;
+    font-size: 0.85rem;
+    color: rgba(255,255,255,0.45);
+  }
+
+  .hero-meta strong {
+    color: rgba(255,255,255,0.8);
+    font-weight: 500;
+  }
+
+  .hero-meta a {
+    color: var(--azure-glow);
+    text-decoration: none;
+    border-bottom: 1px solid rgba(80,230,255,0.3);
+    transition: border-color 0.2s;
+  }
+
+  .hero-meta a:hover { border-color: var(--azure-glow); }
+
+  /* ── SECTION COMMON ── */
+  section { padding: 5rem 2rem; }
+
+  .container { max-width: 1100px; margin: 0 auto; }
+
+  .section-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--azure);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Fraunces', serif;
+    font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+    font-weight: 600;
+    line-height: 1.2;
+    margin-bottom: 1rem;
+    letter-spacing: -0.01em;
+  }
+
+  .section-desc {
+    color: var(--slate);
+    font-size: 1.05rem;
+    max-width: 620px;
+    margin-bottom: 3rem;
+  }
+
+  /* ── OWASP RISK GRID ── */
+  .risk-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.25rem;
+  }
+
+  .risk-card {
+    background: var(--card-bg);
+    border: 1px solid var(--ghost);
+    border-radius: 14px;
+    padding: 2rem;
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+    position: relative;
+    overflow: hidden;
+    cursor: default;
+  }
+
+  .risk-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.06);
+    border-color: var(--azure);
+  }
+
+  .risk-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 4px;
+    height: 100%;
+    background: var(--risk-gradient);
+    border-radius: 14px 0 0 14px;
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+
+  .risk-card:hover::before { opacity: 1; }
+
+  .risk-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--azure);
+    background: rgba(0,120,212,0.06);
+    display: inline-block;
+    padding: 0.2rem 0.6rem;
+    border-radius: 6px;
+    margin-bottom: 0.8rem;
+    letter-spacing: 0.04em;
+  }
+
+  .risk-card h3 {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-bottom: 0.6rem;
+    line-height: 1.35;
+  }
+
+  .risk-card p {
+    color: var(--slate);
+    font-size: 0.9rem;
+    line-height: 1.65;
+    margin-bottom: 1rem;
+  }
+
+  .risk-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 500;
+    padding: 0.2rem 0.55rem;
+    border-radius: 5px;
+    margin-right: 0.3rem;
+    margin-bottom: 0.3rem;
+  }
+
+  .tag-demo { background: rgba(0,178,148,0.1); color: #00876e; }
+  .tag-article { background: rgba(0,120,212,0.08); color: var(--azure-deep); }
+  .tag-video { background: rgba(209,52,56,0.08); color: var(--coral); }
+
+  /* ── SERIES PLAN TABLE ── */
+  .plan-section { background: var(--sand); }
+
+  .plan-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    background: var(--card-bg);
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1px solid var(--ghost);
+    font-size: 0.9rem;
+  }
+
+  .plan-table thead {
+    background: var(--ink);
+    color: #fff;
+  }
+
+  .plan-table th {
+    padding: 1rem 1.25rem;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.78rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .plan-table td {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--ghost);
+    vertical-align: top;
+  }
+
+  .plan-table tr:last-child td { border-bottom: none; }
+
+  .plan-table tr:hover td { background: rgba(0,120,212,0.02); }
+
+  .plan-table .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--azure);
+  }
+
+  /* ── ARCHITECTURE CALLOUT ── */
+  .arch-callout {
+    background: var(--ink);
+    color: #fff;
+    border-radius: 18px;
+    padding: 3rem;
+    margin-top: 4rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .arch-callout::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    right: -20%;
+    width: 60%;
+    height: 200%;
+    background: radial-gradient(circle, rgba(0,120,212,0.12) 0%, transparent 60%);
+    pointer-events: none;
+  }
+
+  .arch-callout h3 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.5rem;
+    margin-bottom: 1rem;
+    position: relative;
+  }
+
+  .arch-callout p {
+    color: rgba(255,255,255,0.65);
+    max-width: 640px;
+    line-height: 1.8;
+    position: relative;
+  }
+
+  .arch-callout code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(255,255,255,0.08);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: var(--azure-glow);
+  }
+
+  /* ── ARTICLE TEMPLATE PREVIEW ── */
+  .template-section { background: #fff; }
+
+  .template-preview {
+    background: var(--paper);
+    border: 1px solid var(--ghost);
+    border-radius: 14px;
+    padding: 2.5rem 3rem;
+    font-size: 0.92rem;
+    position: relative;
+  }
+
+  .template-preview::before {
+    content: 'ARTICLE TEMPLATE';
+    position: absolute;
+    top: -0.65rem;
+    left: 2rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--azure);
+    background: var(--paper);
+    padding: 0 0.5rem;
+  }
+
+  .template-preview h4 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: var(--azure);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-top: 1.8rem;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.4rem;
+    border-bottom: 1px solid var(--ghost);
+  }
+
+  .template-preview h4:first-child { margin-top: 0; }
+
+  .template-preview p, .template-preview li {
+    color: var(--slate);
+    line-height: 1.7;
+    margin-bottom: 0.5rem;
+  }
+
+  .template-preview ul {
+    padding-left: 1.2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  /* ── GETTING STARTED CTA ── */
+  .cta-section {
+    background: var(--ink);
+    color: #fff;
+    text-align: center;
+    padding: 5rem 2rem;
+  }
+
+  .cta-section .section-title { color: #fff; margin-bottom: 1.5rem; }
+
+  .cta-section p {
+    color: rgba(255,255,255,0.6);
+    max-width: 560px;
+    margin: 0 auto 2.5rem;
+    font-size: 1.05rem;
+  }
+
+  .cta-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .cta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: transform 0.2s, background 0.2s;
+  }
+
+  .cta-link:hover { transform: translateY(-2px); }
+
+  .cta-primary {
+    background: var(--azure);
+    color: #fff;
+  }
+
+  .cta-primary:hover { background: #1a8fe0; }
+
+  .cta-secondary {
+    background: rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.85);
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+
+  .cta-secondary:hover { background: rgba(255,255,255,0.12); }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2.5rem 2rem;
+    font-size: 0.8rem;
+    color: var(--slate);
+    border-top: 1px solid var(--ghost);
+  }
+
+  footer a {
+    color: var(--azure);
+    text-decoration: none;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 700px) {
+    .hero { padding: 4rem 1.5rem 3rem; min-height: 80vh; }
+    section { padding: 3rem 1.5rem; }
+    .risk-grid { grid-template-columns: 1fr; }
+    .plan-table { font-size: 0.82rem; }
+    .plan-table th, .plan-table td { padding: 0.75rem 0.8rem; }
+    .arch-callout { padding: 2rem 1.5rem; }
+    .template-preview { padding: 2rem 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════ HERO ═══════════ -->
+<section class="hero">
+  <div class="hero-inner">
+    <div class="hero-badge">CSA Technical Series · March 2026</div>
+    <h1>Securing <span class="accent">Agentic AI</span> in Microsoft Copilot Studio</h1>
+    <p class="hero-sub">
+      A hands-on walkthrough of the OWASP Top 10 for Agentic Applications — mapped to real Copilot Studio mitigations, demos, and enterprise patterns.
+    </p>
+    <div class="hero-meta">
+      <span>By <strong>Liz Garcia</strong> · Senior Customer Success Architect, Microsoft</span>
+      <span>Based on <a href="https://www.microsoft.com/en-us/security/blog/2026/03/30/addressing-the-owasp-top-10-risks-in-agentic-ai-with-microsoft-copilot-studio/" target="_blank">Microsoft Security Blog — March 30, 2026</a></span>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ RISK CARDS ═══════════ -->
+<section>
+  <div class="container">
+    <div class="section-label">The Series</div>
+    <h2 class="section-title">10 Risks. 10 Demos. One Platform.</h2>
+    <p class="section-desc">
+      Each article pairs an OWASP Agentic AI risk with a concrete Copilot Studio walkthrough — configuration, demo, and guidance your team can apply immediately.
+    </p>
+
+    <div class="risk-grid">
+
+      <div class="risk-card">
+        <span class="risk-id">ASI01</span>
+        <h3>Agent Goal Hijack — Prompt Injection Defense</h3>
+        <p>Build a customer service agent, then demonstrate how topic-level system instructions and content moderation settings prevent indirect prompt injection from untrusted documents.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI02</span>
+        <h3>Tool Misuse — Governing Connectors with DLP</h3>
+        <p>Show how Power Platform DLP policies constrain which connectors an agent can invoke. Demo: an agent with SharePoint + HTTP connectors, then DLP blocks the HTTP connector in production.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI03</span>
+        <h3>Identity & Privilege Abuse — Scoped Auth Patterns</h3>
+        <p>Walk through user-delegated vs. service-principal auth for Copilot Studio actions. Show when each is appropriate and how access packages enforce least-privilege.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI04</span>
+        <h3>Supply Chain Risk — Vetting Connectors & Plugins</h3>
+        <p>Demonstrate how predefined actions and managed connectors limit exposure to compromised third-party dependencies. Review the connector trust model and certification tiers.</p>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI05</span>
+        <h3>Unexpected Code Execution — The No-Code Guardrail</h3>
+        <p>Copilot Studio's declarative model prevents arbitrary code execution by design. Compare this to custom-code agent frameworks and show what "constrained by construction" looks like in practice.</p>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI06</span>
+        <h3>Memory & Context Poisoning — Securing Knowledge Sources</h3>
+        <p>Show how a poisoned document in SharePoint could bias agent responses, then mitigate with scoped search indexes, content moderation, and RBAC on knowledge bases.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI07</span>
+        <h3>Insecure Inter-Agent Comms — Isolation & Channel Security</h3>
+        <p>Explore environment isolation in Copilot Studio. Show how agents in separate environments cannot invoke each other's actions, and how Teams channel deployment scopes visibility.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI08</span>
+        <h3>Cascading Failures — Error Handling & Fallback Topics</h3>
+        <p>Build a multi-topic agent with Power Automate flows. Trigger a flow failure. Demo graceful degradation via fallback topics, error-handling nodes, and scoped retry logic.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI09</span>
+        <h3>Human–Agent Trust — Data Security & Compliance Controls</h3>
+        <p>Show how Purview DLP and sensitivity labels prevent agents from surfacing classified content in chat. Demo: an agent respects sensitivity labels on SharePoint documents.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+      <div class="risk-card">
+        <span class="risk-id">ASI10</span>
+        <h3>Rogue Agents — Lifecycle Governance & Publish Gates</h3>
+        <p>Demo the publish-gate model. Show an agent cannot modify its own logic at runtime, walk through the republish workflow, and demonstrate disable/restrict controls.</p>
+        <span class="risk-tag tag-demo">Demo</span>
+        <span class="risk-tag tag-article">Article</span>
+      </div>
+
+    </div>
+
+    <!-- Agent 365 capstone callout -->
+    <div class="arch-callout">
+      <h3>Capstone: Microsoft Agent 365 — The Enterprise Control Plane</h3>
+      <p>
+        Launching <code>GA May 1, 2026</code>, Agent 365 is the observability and governance layer that ties all 10 mitigations together. The capstone article walks through centralized agent visibility, policy enforcement, and threat detection across your entire agentic fleet.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ SERIES PLAN ═══════════ -->
+<section class="plan-section">
+  <div class="container">
+    <div class="section-label">Roadmap</div>
+    <h2 class="section-title">Publishing Cadence</h2>
+    <p class="section-desc">A suggested 6-week sprint to launch the full series. Adjust to your cadence — the key is consistent, high-quality output.</p>
+
+    <table class="plan-table">
+      <thead>
+        <tr>
+          <th>Week</th>
+          <th>Risk</th>
+          <th>Article Title</th>
+          <th>Deliverables</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td class="mono">ASI01</td>
+          <td>Prompt Injection Defense in Copilot Studio</td>
+          <td>Article + Agent demo + Screenshots</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td class="mono">ASI02 + ASI04</td>
+          <td>Governing Tool Use & Supply Chain with DLP</td>
+          <td>Article + DLP policy walkthrough</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td class="mono">ASI03</td>
+          <td>Scoped Identity: User-Context vs. App-Context Auth</td>
+          <td>Article + OAuth config demo</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td class="mono">ASI06 + ASI09</td>
+          <td>Securing Knowledge Sources & Data Compliance</td>
+          <td>Article + SharePoint + Purview demo</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td class="mono">ASI08 + ASI10</td>
+          <td>Cascading Failures, Rogue Agents & Lifecycle Governance</td>
+          <td>Article + Multi-topic error demo</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td class="mono">Capstone</td>
+          <td>Agent 365: The Enterprise Control Plane</td>
+          <td>Article + Agent 365 walkthrough</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ═══════════ ARTICLE TEMPLATE ═══════════ -->
+<section class="template-section">
+  <div class="container">
+    <div class="section-label">Consistency</div>
+    <h2 class="section-title">Article Template</h2>
+    <p class="section-desc">Every article follows this structure so the series reads as a cohesive body of work.</p>
+
+    <div class="template-preview">
+      <h4>1 — The Risk</h4>
+      <p>What does OWASP say? Summarize the risk in 2–3 paragraphs. Cite the OWASP Top 10 for Agentic Applications directly. Explain why this matters in enterprise deployments.</p>
+
+      <h4>2 — Real-World Scenario</h4>
+      <p>Describe a plausible enterprise scenario where this risk materializes. Keep it grounded — think support agents, HR bots, IT helpdesks, procurement workflows. No hypothetical sci-fi.</p>
+
+      <h4>3 — Copilot Studio Mitigation</h4>
+      <p>The core of the article. Step-by-step walkthrough with screenshots showing how Copilot Studio's built-in capabilities address the risk:</p>
+      <ul>
+        <li>Configuration settings and where to find them</li>
+        <li>DLP policies, environment settings, auth config, or topic design</li>
+        <li>Before/after comparison when possible</li>
+      </ul>
+
+      <h4>4 — What Leadership Should Know</h4>
+      <p>A 3–5 bullet executive summary. Frame it as: "If you're briefing a CISO or CTO, here's what matters." Focus on risk reduction, compliance alignment, and operational confidence.</p>
+
+      <h4>5 — References & Next Steps</h4>
+      <p>Link to the Microsoft Security blog post, OWASP source material, relevant Microsoft Learn docs, and the next article in the series.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════ CTA ═══════════ -->
+<section class="cta-section">
+  <div class="container">
+    <h2 class="section-title">Source Material & References</h2>
+    <p>Everything in this series is grounded in published Microsoft and OWASP resources.</p>
+    <div class="cta-links">
+      <a href="https://www.microsoft.com/en-us/security/blog/2026/03/30/addressing-the-owasp-top-10-risks-in-agentic-ai-with-microsoft-copilot-studio/" target="_blank" class="cta-link cta-primary">
+        Microsoft Security Blog →
+      </a>
+      <a href="https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/" target="_blank" class="cta-link cta-secondary">
+        OWASP Top 10 Agentic AI
+      </a>
+      <a href="https://www.microsoft.com/microsoft-agent-365" target="_blank" class="cta-link cta-secondary">
+        Microsoft Agent 365
+      </a>
+      <a href="https://learn.microsoft.com/en-us/microsoft-copilot-studio/" target="_blank" class="cta-link cta-secondary">
+        Copilot Studio Docs
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Built by Liz Garcia · Senior CSA, Microsoft · <a href="https://www.linkedin.com/in/lizgarcia" target="_blank">LinkedIn</a> · Series content based on OWASP CC BY-SA 4.0</p>
+</footer>
+
+</body>
+</html>
